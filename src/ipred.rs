@@ -1618,14 +1618,14 @@ mod neon {
 
         extern "C-unwind" {
             #[cfg(feature = "bitdepth_8")]
-            fn dav1d_ipred_pixel_set_8bpc_neon(
+            fn rav1d_asm_ipred_pixel_set_8bpc_neon(
                 out: *mut DynPixel,
                 px: <BitDepth8 as BitDepth>::Pixel,
                 n: c_int,
             );
 
             #[cfg(feature = "bitdepth_16")]
-            fn dav1d_ipred_pixel_set_16bpc_neon(
+            fn rav1d_asm_ipred_pixel_set_16bpc_neon(
                 out: *mut DynPixel,
                 px: <BitDepth16 as BitDepth>::Pixel,
                 n: c_int,
@@ -1638,12 +1638,12 @@ mod neon {
                 // Really a no-op cast, but it's difficult to do it properly with generics.
                 let px = px.to::<u16>() as <BitDepth8 as BitDepth>::Pixel;
                 // SAFETY: We're assuming the asm is actually correct and safe.
-                unsafe { dav1d_ipred_pixel_set_8bpc_neon(out, px, n) }
+                unsafe { rav1d_asm_ipred_pixel_set_8bpc_neon(out, px, n) }
             }
             BPC::BPC16 => {
                 let px = px.into();
                 // SAFETY: We're assuming the asm is actually correct and safe.
-                unsafe { dav1d_ipred_pixel_set_16bpc_neon(out, px, n) }
+                unsafe { rav1d_asm_ipred_pixel_set_16bpc_neon(out, px, n) }
             }
         }
     }

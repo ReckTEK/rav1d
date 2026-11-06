@@ -406,7 +406,7 @@ pub type LeftPixelRow2px<Pixel> = [Pixel; 2];
 ///
 /// * `$name:ident`:
 ///     The inner name of the asm `fn` to be declared and evaluated to.
-///     This excludes the `dav1d_` prefix and the `_bpc{8,16}_$asm` suffix.
+///     This excludes the `rav1d_asm_` prefix and the `_bpc{8,16}_$asm` suffix.
 ///
 /// * `$asm:ident`:
 ///     The asm variant the asm `fn` is named with.
@@ -440,8 +440,8 @@ macro_rules! bd_fn {
 
         paste! {
             match $BD::BPC {
-                BPC::BPC8 => $decl_fn!(fn [<dav1d_ $name _8bpc_ $asm>]),
-                BPC::BPC16 => $decl_fn!(fn [<dav1d_ $name _16bpc_ $asm>]),
+                BPC::BPC8 => $decl_fn!(fn [<rav1d_asm_ $name _8bpc_ $asm>]),
+                BPC::BPC16 => $decl_fn!(fn [<rav1d_asm_ $name _16bpc_ $asm>]),
             }
         }
     }};
@@ -472,7 +472,7 @@ macro_rules! bpc_fn {
         use paste::paste;
 
         paste! {
-            $decl_fn!(fn [<dav1d_ $name _ $bpc bpc_ $asm>])
+            $decl_fn!(fn [<rav1d_asm_ $name _ $bpc bpc_ $asm>])
         }
     }};
 }

@@ -103,7 +103,6 @@ use std::sync::atomic::AtomicI32;
 use std::sync::atomic::AtomicU32;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use std::sync::OnceLock;
 use std::thread::JoinHandle;
 use strum::FromRepr;
 use zerocopy::AsBytes;
@@ -134,12 +133,19 @@ impl Rav1dDSPContext {
         }
     }
 
+    /// The context for the instruction sets the CPU flags allow right now. A context is built once per set of flags and kept,
+    /// so changing the mask (`rav1d_set_cpu_flags_mask`) takes effect for every decoder opened afterwards, which is how a test
+    /// holds the decoder to one instruction-set level.
     pub fn get() -> &'static Self {
-        static DSP: OnceLock<Rav1dDSPContext> = OnceLock::new();
-        DSP.get_or_init(|| {
-            let flags = rav1d_get_cpu_flags();
-            Self::new(flags)
-        })
+        static DSP: Mutex<Vec<(c_uint, &'static Rav1dDSPContext)>> = Mutex::new(Vec::new());
+        let flags = rav1d_get_cpu_flags();
+        let mut built = DSP.lock();
+        if let Some((_, context)) = built.iter().find(|(bits, _)| *bits == flags.bits()) {
+            return context;
+        }
+        let context: &'static Self = Box::leak(Box::new(Self::new(flags)));
+        built.push((flags.bits(), context));
+        context
     }
 }
 
@@ -184,25 +190,24 @@ impl Rav1dBitDepthDSPContext {
         }
     }
 
+    /// The context for a bit depth and the instruction sets the CPU flags allow right now; built once per pair and kept
+    /// (see [`Rav1dDSPContext::get`]).
     pub fn get(bpc: u8) -> Option<&'static Self> {
-        static BPC8: OnceLock<Rav1dBitDepthDSPContext> = OnceLock::new();
-        static BPC10: OnceLock<Rav1dBitDepthDSPContext> = OnceLock::new();
-        static BPC12: OnceLock<Rav1dBitDepthDSPContext> = OnceLock::new();
-        Some(match bpc {
-            8 => BPC8.get_or_init(|| {
-                let flags = rav1d_get_cpu_flags();
-                Self::new::<BitDepth8>(flags, bpc)
-            }),
-            10 => BPC10.get_or_init(|| {
-                let flags = rav1d_get_cpu_flags();
-                Self::new::<BitDepth16>(flags, bpc)
-            }),
-            12 => BPC12.get_or_init(|| {
-                let flags = rav1d_get_cpu_flags();
-                Self::new::<BitDepth16>(flags, bpc)
-            }),
-            _ => return None,
-        })
+        static BUILT: Mutex<Vec<((u8, c_uint), &'static Rav1dBitDepthDSPContext)>> = Mutex::new(Vec::new());
+        if !matches!(bpc, 8 | 10 | 12) {
+            return None;
+        }
+        let flags = rav1d_get_cpu_flags();
+        let mut built = BUILT.lock();
+        if let Some((_, context)) = built.iter().find(|(key, _)| *key == (bpc, flags.bits())) {
+            return Some(context);
+        }
+        let context: &'static Self = Box::leak(Box::new(match bpc {
+            8 => Self::new::<BitDepth8>(flags, bpc),
+            _ => Self::new::<BitDepth16>(flags, bpc),
+        }));
+        built.push(((bpc, flags.bits()), context));
+        Some(context)
     }
 }
 
