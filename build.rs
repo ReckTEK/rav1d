@@ -301,8 +301,10 @@ mod asm {
             nasm.flag("-Isrc/");
             let obj = nasm.compile_objects().unwrap_or_else(|e| {
                 println!("cargo:warning={e}");
-                panic!("NASM build failed. Make sure you have nasm installed or disable the \"asm\" feature.\n\
-                    You can get NASM from https://nasm.us or your system's package manager.\n\nerror: {e}");
+                panic!(
+                    "NASM build failed. Make sure you have nasm installed or disable the \"asm\" feature.\n\
+                    You can get NASM from https://nasm.us or your system's package manager.\n\nerror: {e}"
+                );
             });
 
             // cc is better at finding the correct archiver

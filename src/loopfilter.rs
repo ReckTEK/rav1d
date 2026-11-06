@@ -358,7 +358,11 @@ fn loop_filter_sb128_rust<BD: BitDepth, const HV: usize, const YUV: usize>(
 ///
 /// Must be called by [`loopfilter_sb::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C-unwind" fn loop_filter_sb128_c_erased<BD: BitDepth, const HV: usize, const YUV: usize>(
+unsafe extern "C-unwind" fn loop_filter_sb128_c_erased<
+    BD: BitDepth,
+    const HV: usize,
+    const YUV: usize,
+>(
     _dst_ptr: *mut DynPixel,
     _stride: ptrdiff_t,
     vmask: &[u32; 3],

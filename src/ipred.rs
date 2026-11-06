@@ -1385,7 +1385,11 @@ fn cfl_ac_rust<BD: BitDepth>(
 ///
 /// Must be called by [`cfl_ac::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C-unwind" fn cfl_ac_c_erased<BD: BitDepth, const IS_SS_HOR: bool, const IS_SS_VER: bool>(
+unsafe extern "C-unwind" fn cfl_ac_c_erased<
+    BD: BitDepth,
+    const IS_SS_HOR: bool,
+    const IS_SS_VER: bool,
+>(
     ac: &mut [i16; SCRATCH_AC_TXTP_LEN],
     _y_ptr: *const DynPixel,
     _stride: ptrdiff_t,

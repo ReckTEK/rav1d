@@ -373,7 +373,11 @@ fn cdef_filter_block_rust<BD: BitDepth>(
 ///
 /// Must be called by [`cdef::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C-unwind" fn cdef_filter_block_c_erased<BD: BitDepth, const W: usize, const H: usize>(
+unsafe extern "C-unwind" fn cdef_filter_block_c_erased<
+    BD: BitDepth,
+    const W: usize,
+    const H: usize,
+>(
     _dst_ptr: *mut DynPixel,
     _stride: ptrdiff_t,
     left: *const [LeftPixelRow2px<DynPixel>; 8],

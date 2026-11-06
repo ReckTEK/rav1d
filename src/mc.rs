@@ -1772,7 +1772,11 @@ unsafe extern "C-unwind" fn mask_c_erased<BD: BitDepth>(
 ///
 /// Must be called by [`w_mask::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C-unwind" fn w_mask_c_erased<const SS_HOR: bool, const SS_VER: bool, BD: BitDepth>(
+unsafe extern "C-unwind" fn w_mask_c_erased<
+    const SS_HOR: bool,
+    const SS_VER: bool,
+    BD: BitDepth,
+>(
     _dst_ptr: *mut DynPixel,
     _dst_stride: isize,
     tmp1: &[i16; COMPINTER_LEN],
