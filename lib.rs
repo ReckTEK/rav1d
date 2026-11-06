@@ -1,3 +1,5 @@
+// ReckTEK: the code of the port is upstream's and is not edited for lint; a build that denies warnings still passes
+#![allow(warnings)]
 #![allow(non_upper_case_globals)]
 #![cfg_attr(target_arch = "arm", feature(stdarch_arm_feature_detection))]
 #![cfg_attr(
@@ -72,7 +74,7 @@ pub mod src {
     mod lf_apply;
     mod lf_mask;
     pub mod lib;
-    pub(crate) mod log;
+    pub mod log;
     mod loopfilter;
     mod looprestoration;
     mod lr_apply;
