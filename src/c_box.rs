@@ -8,7 +8,7 @@ use std::pin::Pin;
 use std::ptr::drop_in_place;
 use std::ptr::NonNull;
 
-pub type FnFree = unsafe extern "C" fn(ptr: *const u8, cookie: Option<SendSyncNonNull<c_void>>);
+pub type FnFree = unsafe extern "C-unwind" fn(ptr: *const u8, cookie: Option<SendSyncNonNull<c_void>>);
 
 /// A `free` "closure", i.e. a [`FnFree`] and an enclosed context [`Self::cookie`].
 #[derive(Debug)]

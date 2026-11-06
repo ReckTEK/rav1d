@@ -47,7 +47,7 @@ pub const FG_BLOCK_SIZE: usize = 32;
 const SUB_GRAIN_WIDTH: usize = 44;
 const SUB_GRAIN_HEIGHT: usize = 38;
 
-wrap_fn_ptr!(pub unsafe extern "C" fn generate_grain_y(
+wrap_fn_ptr!(pub unsafe extern "C-unwind" fn generate_grain_y(
     buf: *mut GrainLut<DynEntry>,
     data: &Dav1dFilmGrainData,
     bitdepth_max: c_int,
@@ -68,7 +68,7 @@ impl generate_grain_y::Fn {
     }
 }
 
-wrap_fn_ptr!(pub unsafe extern "C" fn generate_grain_uv(
+wrap_fn_ptr!(pub unsafe extern "C-unwind" fn generate_grain_uv(
     buf: *mut GrainLut<DynEntry>,
     buf_y: *const GrainLut<DynEntry>,
     data: &Dav1dFilmGrainData,
@@ -95,7 +95,7 @@ impl generate_grain_uv::Fn {
     }
 }
 
-wrap_fn_ptr!(pub unsafe extern "C" fn fgy_32x32xn(
+wrap_fn_ptr!(pub unsafe extern "C-unwind" fn fgy_32x32xn(
     dst_row_ptr: *mut DynPixel,
     src_row_ptr: *const DynPixel,
     stride: ptrdiff_t,
@@ -157,7 +157,7 @@ impl fgy_32x32xn::Fn {
     }
 }
 
-wrap_fn_ptr!(pub unsafe extern "C" fn fguv_32x32xn(
+wrap_fn_ptr!(pub unsafe extern "C-unwind" fn fguv_32x32xn(
     dst_row_ptr: *mut DynPixel,
     src_row_ptr: *const DynPixel,
     stride: ptrdiff_t,
@@ -281,7 +281,7 @@ fn row_seed(rows: usize, row_num: usize, data: &Rav1dFilmGrainData) -> [c_uint; 
 ///
 /// Must be called by [`generate_grain_y::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C" fn generate_grain_y_c_erased<BD: BitDepth>(
+unsafe extern "C-unwind" fn generate_grain_y_c_erased<BD: BitDepth>(
     buf: *mut GrainLut<DynEntry>,
     data: &Dav1dFilmGrainData,
     bitdepth_max: c_int,
@@ -478,7 +478,7 @@ fn generate_grain_uv_rust<BD: BitDepth>(
 /// Must be called by [`generate_grain_uv::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
 #[inline(never)]
-unsafe extern "C" fn generate_grain_uv_c_erased<
+unsafe extern "C-unwind" fn generate_grain_uv_c_erased<
     BD: BitDepth,
     const NM: usize,
     const IS_SUBX: bool,
@@ -527,7 +527,7 @@ fn sample_lut<BD: BitDepth>(
 ///
 /// Must be called by [`fgy_32x32xn::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C" fn fgy_32x32xn_c_erased<BD: BitDepth>(
+unsafe extern "C-unwind" fn fgy_32x32xn_c_erased<BD: BitDepth>(
     _dst_row_ptr: *mut DynPixel,
     _src_row_ptr: *const DynPixel,
     _stride: ptrdiff_t,
@@ -857,7 +857,7 @@ fn fguv_32x32xn_rust<BD: BitDepth>(
 /// Must be called by [`fguv_32x32xn::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
 #[inline(never)]
-unsafe extern "C" fn fguv_32x32xn_c_erased<
+unsafe extern "C-unwind" fn fguv_32x32xn_c_erased<
     BD: BitDepth,
     const NM: usize,
     const IS_SX: bool,
@@ -917,7 +917,7 @@ unsafe extern "C" fn fguv_32x32xn_c_erased<
 mod neon {
     use super::*;
 
-    wrap_fn_ptr!(unsafe extern "C" fn fgy_32x32xn_neon(
+    wrap_fn_ptr!(unsafe extern "C-unwind" fn fgy_32x32xn_neon(
         dst: *mut DynPixel,
         src: *const DynPixel,
         stride: ptrdiff_t,
@@ -979,7 +979,7 @@ mod neon {
     ///
     /// Must be called by [`fgy_32x32xn::Fn::call`].
     #[deny(unsafe_op_in_unsafe_fn)]
-    pub unsafe extern "C" fn fgy_32x32xn_neon_erased<BD: BitDepth>(
+    pub unsafe extern "C-unwind" fn fgy_32x32xn_neon_erased<BD: BitDepth>(
         dst_row_ptr: *mut DynPixel,
         src_row_ptr: *const DynPixel,
         stride: ptrdiff_t,
@@ -1061,7 +1061,7 @@ mod neon {
         }
     }
 
-    wrap_fn_ptr!(unsafe extern "C" fn fguv_32x32xn_neon(
+    wrap_fn_ptr!(unsafe extern "C-unwind" fn fguv_32x32xn_neon(
         dst: *mut DynPixel,
         src: *const DynPixel,
         stride: ptrdiff_t,
@@ -1134,7 +1134,7 @@ mod neon {
     ///
     /// Must be called by [`fguv_32x32xn::Fn::call`].
     #[deny(unsafe_op_in_unsafe_fn)]
-    pub unsafe extern "C" fn fguv_32x32xn_neon_erased<
+    pub unsafe extern "C-unwind" fn fguv_32x32xn_neon_erased<
         BD: BitDepth,
         const NM: usize,
         const IS_SX: bool,

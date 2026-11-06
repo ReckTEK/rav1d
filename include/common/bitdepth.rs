@@ -378,7 +378,7 @@ pub struct DynScaling([u8; 1]);
 pub type LeftPixelRow<Pixel> = [Pixel; 4];
 pub type LeftPixelRow2px<Pixel> = [Pixel; 2];
 
-/// Select and declare a [`BitDepth`]-dependent `extern "C" fn`.
+/// Select and declare a [`BitDepth`]-dependent `extern "C-unwind" fn`.
 ///
 /// That is, it statically selects which [`BitDepth`] `fn`
 /// (i.e., `bpc8` or `bpc16`) to return based on `$BD:ty`,
@@ -388,7 +388,7 @@ pub type LeftPixelRow2px<Pixel> = [Pixel; 2];
 ///
 /// * `$decl_fn:path` (optional):
 ///     A path to a macro that, given a `fn $fn_name:ident`,
-///     declares and returns an `extern "C" fn`
+///     declares and returns an `extern "C-unwind" fn`
 ///     with the appropriate signature for this `fn`.
 ///     This should usually be `mod::decl_fn`,
 ///     where the `mod` is defined by [`wrap_fn_ptr!`],
@@ -453,7 +453,7 @@ macro_rules! bd_fn {
     }};
 }
 
-/// Select and declare a [`BitDepth`]-dependent `extern "C" fn`.
+/// Select and declare a [`BitDepth`]-dependent `extern "C-unwind" fn`.
 ///
 /// Similar to [`bd_fn!`] except that it selects which [`BitDepth`] `fn`
 /// based on `$bpc:literal bpc` instead of `$BD:ty`.

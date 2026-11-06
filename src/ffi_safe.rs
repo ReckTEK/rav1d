@@ -3,7 +3,7 @@ use std::ptr;
 
 /// A type that bypasses `#[warn(improper_ctypes)]` checks of FFI safe types.
 /// This type is meant to roundtrip a reference to a type `T` with lifetime `'a`
-/// through an `extern "C" fn` ptr from a Rust caller to Rust callee.
+/// through an `extern "C-unwind" fn` ptr from a Rust caller to Rust callee.
 /// Non-Rust callees should not access this type.
 #[repr(C)]
 pub struct FFISafe<'a, T> {

@@ -5,7 +5,7 @@ use crate::src::wrap_fn_ptr::wrap_fn_ptr;
 use std::ffi::c_int;
 use std::slice;
 
-wrap_fn_ptr!(pub unsafe extern "C" fn pal_idx_finish(
+wrap_fn_ptr!(pub unsafe extern "C-unwind" fn pal_idx_finish(
     dst: *mut u8,
     src: *const u8,
     bw: c_int,
@@ -54,7 +54,7 @@ enum PalIdx<'a> {
 ///
 /// Must be called by [`pal_idx_finish::Fn::call`].
 #[deny(unsafe_op_in_unsafe_fn)]
-unsafe extern "C" fn pal_idx_finish_c(
+unsafe extern "C-unwind" fn pal_idx_finish_c(
     dst: *mut u8,
     src: *const u8,
     bw: c_int,

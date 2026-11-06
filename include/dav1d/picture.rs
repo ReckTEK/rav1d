@@ -618,7 +618,7 @@ pub struct Dav1dPicAllocator {
     /// [`allocator_data`]: Dav1dPicture::allocator_data
     /// [`release_picture_callback`]: Self::release_picture_callback
     pub alloc_picture_callback: Option<
-        unsafe extern "C" fn(
+        unsafe extern "C-unwind" fn(
             pic: *mut Dav1dPicture,
             cookie: Option<SendSyncNonNull<c_void>>,
         ) -> Dav1dResult,
@@ -660,7 +660,7 @@ pub struct Dav1dPicAllocator {
     /// [`dav1d_get_picture`]: crate::src::lib::dav1d_get_picture
     /// [`alloc_picture_callback`]: Self::alloc_picture_callback
     pub release_picture_callback: Option<
-        unsafe extern "C" fn(pic: *mut Dav1dPicture, cookie: Option<SendSyncNonNull<c_void>>) -> (),
+        unsafe extern "C-unwind" fn(pic: *mut Dav1dPicture, cookie: Option<SendSyncNonNull<c_void>>) -> (),
     >,
 }
 
@@ -699,7 +699,7 @@ pub(crate) struct Rav1dPicAllocator {
     ///
     /// If frame threading is used, accesses to [`Self::cookie`] must be thread-safe,
     /// i.e. [`Self::cookie`] must be [`Send`]` + `[`Sync`].
-    pub alloc_picture_callback: unsafe extern "C" fn(
+    pub alloc_picture_callback: unsafe extern "C-unwind" fn(
         pic: *mut Dav1dPicture,
         cookie: Option<SendSyncNonNull<c_void>>,
     ) -> Dav1dResult,
@@ -713,7 +713,7 @@ pub(crate) struct Rav1dPicAllocator {
     /// If frame threading is used, accesses to [`Self::cookie`] must be thread-safe,
     /// i.e. [`Self::cookie`] must be [`Send`]` + `[`Sync`].
     pub release_picture_callback:
-        unsafe extern "C" fn(pic: *mut Dav1dPicture, cookie: Option<SendSyncNonNull<c_void>>) -> (),
+        unsafe extern "C-unwind" fn(pic: *mut Dav1dPicture, cookie: Option<SendSyncNonNull<c_void>>) -> (),
 }
 
 impl TryFrom<Dav1dPicAllocator> for Rav1dPicAllocator {
