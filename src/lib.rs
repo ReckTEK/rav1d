@@ -1,3 +1,5 @@
+// ReckTEK: the code of the port is upstream's and is not edited for lint; a build that denies warnings still passes
+#![allow(warnings)]
 #![cfg_attr(target_arch = "arm", feature(stdarch_arm_feature_detection))]
 #![cfg_attr(
     any(target_arch = "riscv32", target_arch = "riscv64"),
@@ -125,7 +127,7 @@ mod itx_1d;
 pub(crate) mod levels;
 mod lf_apply;
 mod lf_mask;
-pub(crate) mod log;
+pub mod log;
 mod loopfilter;
 mod looprestoration;
 mod lr_apply;
@@ -147,7 +149,7 @@ mod scan;
 /// but it still marks these paths as deprecated in rustdoc and IDEs.
 #[deprecated(since = "1.1.1", note = "use the items at the crate root instead")]
 pub mod src {
-    pub use crate::{align, cpu, send_sync_non_null};
+    pub use crate::{align, cpu, log, send_sync_non_null};
 
     pub mod lib {
         pub use crate::{
