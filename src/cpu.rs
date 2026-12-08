@@ -249,7 +249,6 @@ pub fn rav1d_set_cpu_flags_mask(mask: c_uint) {
     RAV1D_CPU_FLAGS_MASK.store(mask, Ordering::SeqCst);
 }
 
-#[no_mangle]
 #[cold]
 pub extern "C-unwind" fn dav1d_set_cpu_flags_mask(mask: c_uint) {
     rav1d_set_cpu_flags_mask(mask)
