@@ -87,6 +87,7 @@ pub mod include {
 } // mod include
 
 pub mod align;
+mod asm_tables;
 pub(crate) mod c_arc;
 pub(crate) mod c_box;
 mod cdef;

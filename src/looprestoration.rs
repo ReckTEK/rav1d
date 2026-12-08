@@ -1173,11 +1173,11 @@ mod neon {
         }
 
         const fn neon3() -> Self {
-            sgr_box_v::decl_fn!(fn dav1d_sgr_box3_v_neon)
+            sgr_box_v::decl_fn!(fn rav1d_asm_sgr_box3_v_neon)
         }
 
         const fn neon5() -> Self {
-            sgr_box_v::decl_fn!(fn dav1d_sgr_box5_v_neon)
+            sgr_box_v::decl_fn!(fn rav1d_asm_sgr_box5_v_neon)
         }
     }
 
@@ -1209,11 +1209,11 @@ mod neon {
         }
 
         const fn neon1() -> Self {
-            sgr_calc_ab::decl_fn!(fn dav1d_sgr_calc_ab1_neon)
+            sgr_calc_ab::decl_fn!(fn rav1d_asm_sgr_calc_ab1_neon)
         }
 
         const fn neon2() -> Self {
-            sgr_calc_ab::decl_fn!(fn dav1d_sgr_calc_ab2_neon)
+            sgr_calc_ab::decl_fn!(fn rav1d_asm_sgr_calc_ab2_neon)
         }
     }
 
@@ -1689,11 +1689,11 @@ mod neon {
         }
 
         const fn neon3() -> Self {
-            sgr_box_vert::decl_fn!(fn dav1d_sgr_box3_vert_neon)
+            sgr_box_vert::decl_fn!(fn rav1d_asm_sgr_box3_vert_neon)
         }
 
         const fn neon5() -> Self {
-            sgr_box_vert::decl_fn!(fn dav1d_sgr_box5_vert_neon)
+            sgr_box_vert::decl_fn!(fn rav1d_asm_sgr_box5_vert_neon)
         }
     }
 

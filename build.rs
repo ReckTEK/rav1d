@@ -1,12 +1,23 @@
 #![deny(clippy::all)]
 
 #[cfg(feature = "asm")]
+#[path = "src/asm_tables.rs"]
+mod asm_tables;
+
+#[cfg(feature = "asm")]
 mod asm {
     use std::collections::HashSet;
+    use std::env;
     use std::fmt::Display;
-    use std::path::PathBuf;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
     use std::str::FromStr;
-    use std::{env, fs};
+
+    /// The prefix of every symbol the assembly defines or looks up (`rav1d_asm_cdef_filter_...`, `rav1d_asm_mc_subpel_filters`).
+    /// It is not `dav1d`, so a library that holds this decoder never defines a name a C dav1d beside it also defines.
+    /// The Rust side spells the same prefix in `src/include/common/bitdepth.rs` and at each `decl_fn!` and `extern` block.
+    const ASM_PREFIX: &str = "rav1d_asm";
 
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Arch {
@@ -58,6 +69,127 @@ mod asm {
         }
     }
 
+
+    /// Assembles each file with the pinned `nasm` that `rb` names in `RECKTEK_NASM`. A build without that variable fails:
+    /// a `nasm` found on the machine is never used. No debug information, so the objects do not carry paths.
+    fn nasm_objects(out_dir: &Path, os: &str, arch: Arch, files: Vec<PathBuf>) -> Vec<PathBuf> {
+        println!("cargo:rerun-if-env-changed=RECKTEK_NASM");
+        let nasm = env::var_os("RECKTEK_NASM").filter(|value| !value.is_empty()).unwrap_or_else(|| {
+            panic!(
+                "RECKTEK_NASM is not set: the assembly is built by the pinned nasm of recktek-builds (docs/toolchains.md), whose environment `rb.ps1 tools` sets up; a nasm found on the machine is not used"
+            )
+        });
+        let format = match (os, arch) {
+            ("windows", Arch::X86(ArchX86::X86_64)) => "win64",
+            ("windows", _) => "win32",
+            ("macos" | "ios", Arch::X86(ArchX86::X86_64)) => "macho64",
+            ("macos" | "ios", _) => "macho32",
+            (_, Arch::X86(ArchX86::X86_64)) => "elf64",
+            _ => "elf32",
+        };
+        let mut objects = Vec::new();
+        for file in files {
+            let stem = file.file_stem().unwrap().to_str().unwrap().to_owned();
+            let object = out_dir.join(format!("{stem}.o"));
+            let output = Command::new(&nasm)
+                .arg("-f")
+                .arg(format)
+                .arg(format!("-I{}/", out_dir.to_str().unwrap()))
+                .arg("-Isrc/")
+                .arg("-o")
+                .arg(&object)
+                .arg(&file)
+                .output()
+                .unwrap_or_else(|e| panic!("cannot run the pinned nasm {nasm:?}: {e}"));
+            if !output.status.success() {
+                panic!(
+                    "nasm failed on {}:\n{}{}",
+                    file.display(),
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            objects.push(object);
+        }
+        objects
+    }
+
+    /// The bytes of a table whose elements are plain integers.
+    fn table_bytes<T>(table: &T) -> Vec<u8> {
+        // SAFETY: `table` is an array of integers, which has no padding, and a byte slice may alias it for reading.
+        unsafe { std::slice::from_raw_parts((table as *const T).cast::<u8>(), std::mem::size_of::<T>()) }.to_vec()
+    }
+
+    /// Every table the assembly looks up, by the name after the `rav1d_asm_` prefix.
+    fn tables(arch: Arch) -> Vec<(&'static str, Vec<u8>)> {
+        use crate::asm_tables::*;
+        let x86 = matches!(arch, Arch::X86(..));
+        vec![
+            ("sgr_x_by_x", table_bytes(&SGR_X_BY_X)),
+            ("mc_subpel_filters", table_bytes(&MC_SUBPEL_FILTERS)),
+            ("mc_warp_filter", table_bytes(&MC_WARP_FILTER)),
+            ("resize_filter", table_bytes(&RESIZE_FILTER)),
+            ("sm_weights", table_bytes(&SM_WEIGHTS)),
+            ("dr_intra_derivative", table_bytes(&DR_INTRA_DERIVATIVE)),
+            ("filter_intra_taps", table_bytes(&filter_intra_taps(x86))),
+            ("obmc_masks", table_bytes(&OBMC_MASKS)),
+            ("gaussian_sequence", table_bytes(&GAUSSIAN_SEQUENCE)),
+        ]
+    }
+
+    /// The source of the object that defines the tables: nasm on x86, GNU assembler syntax on Arm. Little-endian, 64-byte aligned.
+    fn table_source(arch: Arch, os: &str, vendor: &str) -> String {
+        let underscore = if vendor == "apple" || (os == "windows" && matches!(arch, Arch::X86(ArchX86::X86_32))) {
+            "_"
+        } else {
+            ""
+        };
+        let mut out = String::new();
+        match arch {
+            Arch::X86(..) => {
+                out.push_str("default rel
+");
+                out.push_str(match os {
+                    "windows" => "section .rdata align=64
+",
+                    "macos" | "ios" => "section __DATA,__const align=64
+",
+                    _ => "section .rodata align=64
+",
+                });
+            }
+            Arch::Arm(..) => {
+                out.push_str(if vendor == "apple" { ".const_data
+" } else { ".section .rodata
+" });
+            }
+        }
+        for (name, bytes) in tables(arch) {
+            let symbol = format!("{underscore}{ASM_PREFIX}_{name}");
+            match arch {
+                Arch::X86(..) => out.push_str(&format!("align 64
+global {symbol}
+{symbol}:
+")),
+                Arch::Arm(..) => out.push_str(&format!(".balign 64
+.globl {symbol}
+{symbol}:
+")),
+            }
+            let directive = if matches!(arch, Arch::X86(..)) { "db" } else { ".byte" };
+            for line in bytes.chunks(32) {
+                let values = line.iter().map(u8::to_string).collect::<Vec<_>>().join(",");
+                out.push_str(&format!("    {directive} {values}
+"));
+            }
+        }
+        if matches!(arch, Arch::X86(..)) && !matches!(os, "windows" | "macos" | "ios") {
+            out.push_str("section .note.GNU-stack noalloc noexec nowrite progbits
+");
+        }
+        out
+    }
+
     pub fn main() {
         let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
 
@@ -89,10 +221,10 @@ mod asm {
         }
 
         if matches!(arch, Arch::X86(..)) {
-            define(Define::new("private_prefix", "dav1d"));
+            define(Define::new("private_prefix", ASM_PREFIX));
         }
         if matches!(arch, Arch::Arm(..)) {
-            define(Define::new("PRIVATE_PREFIX", "dav1d_"));
+            define(Define::new("PRIVATE_PREFIX", format!("{ASM_PREFIX}_")));
         }
 
         if let Arch::X86(arch) = arch {
@@ -282,31 +414,20 @@ mod asm {
             println!("cargo:rerun-if-changed={}", path.to_str().unwrap());
             path
         });
+        // The tables the assembly looks up by name come from the same numbers the decoder uses (`src/asm_tables.rs`), in an object of
+        // their own: Rust exports no symbol for them, so a library built from this crate exports none of them either.
+        println!("cargo:rerun-if-changed=src/asm_tables.rs");
+        let tables = out_dir.join(if use_nasm { "rav1d_tables.asm" } else { "rav1d_tables.S" });
+        fs::write(&tables, table_source(arch, os, vendor)).unwrap();
+        let asm_file_paths = asm_file_paths.chain(std::iter::once(tables));
 
         let rav1dasm = "rav1dasm";
 
         if use_nasm {
-            let mut nasm = nasm_rs::Build::new();
-            nasm.min_version(2, 14, 0);
-            nasm.files(asm_file_paths);
-            #[cfg(debug_assertions)]
-            nasm.flag("-g");
-            #[cfg(debug_assertions)]
-            nasm.flag(match os {
-                "windows" => "-fwin64",
-                _ => "-Fdwarf",
-            });
-            nasm.flag(&format!("-I{}/", out_dir.to_str().unwrap()));
-            nasm.flag("-Isrc/");
-            let obj = nasm.compile_objects().unwrap_or_else(|e| {
-                println!("cargo:warning={e}");
-                panic!("NASM build failed. Make sure you have nasm installed or disable the \"asm\" feature.\n\
-                    You can get NASM from https://nasm.us or your system's package manager.\n\nerror: {e}");
-            });
-
+            let objects = nasm_objects(&out_dir, os, arch, asm_file_paths.collect());
             // cc is better at finding the correct archiver
             let mut cc = cc::Build::new();
-            for o in obj {
+            for o in objects {
                 cc.object(o);
             }
             cc.compile(rav1dasm);

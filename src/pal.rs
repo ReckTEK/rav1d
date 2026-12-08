@@ -146,7 +146,7 @@ impl Rav1dPalDSPContext {
             return self;
         }
 
-        self.pal_idx_finish = pal_idx_finish::decl_fn!(fn dav1d_pal_idx_finish_ssse3);
+        self.pal_idx_finish = pal_idx_finish::decl_fn!(fn rav1d_asm_pal_idx_finish_ssse3);
 
         #[cfg(target_arch = "x86_64")]
         {
@@ -154,13 +154,13 @@ impl Rav1dPalDSPContext {
                 return self;
             }
 
-            self.pal_idx_finish = pal_idx_finish::decl_fn!(fn dav1d_pal_idx_finish_avx2);
+            self.pal_idx_finish = pal_idx_finish::decl_fn!(fn rav1d_asm_pal_idx_finish_avx2);
 
             if !flags.contains(CpuFlags::AVX512ICL) {
                 return self;
             }
 
-            self.pal_idx_finish = pal_idx_finish::decl_fn!(fn dav1d_pal_idx_finish_avx512icl);
+            self.pal_idx_finish = pal_idx_finish::decl_fn!(fn rav1d_asm_pal_idx_finish_avx512icl);
         }
 
         self
